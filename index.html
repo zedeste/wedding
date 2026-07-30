@@ -1,0 +1,381 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<title>張楷翊 & 曹宜琳 · 婚禮邀請</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,minimum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#F5F1E8">
+<meta name="format-detection" content="telephone=no">
+<!-- 貼到 LINE／訊息軟體時顯示的預覽卡。
+     og:image 一定要寫成完整網址，相對路徑各家爬蟲都抓不到（會變成沒有圖的純文字卡） -->
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://zedeste.github.io/wedding/">
+<meta property="og:title" content="張楷翊 & 曹宜琳 · 婚禮邀請">
+<meta property="og:description" content="2026.09.12 誠摯邀請您來參加我們的婚禮">
+<meta property="og:image" content="https://zedeste.github.io/wedding/assets/photos/hero.jpg">
+<meta property="og:image:width" content="586">
+<meta property="og:image:height" content="898">
+<meta name="description" content="2026.09.12 誠摯邀請您來參加我們的婚禮">
+
+<!-- 字型改為自架子集（node build-fonts.js 產生）。
+     原本連 Google Fonts 的 Noto Serif TC 光 CSS 就 626KB，手機來不及載完會退回系統字體 -->
+<link rel="stylesheet" href="assets/css/fonts.css">
+<link rel="stylesheet" href="assets/css/style.css">
+</head>
+<body>
+
+<!-- ══════════════════ 信封開場 ══════════════════ -->
+<!-- 信封、封蠟、喜帖卡全部是 CSS 畫的（不是圖也不是影片），
+     所以任何螢幕都銳利、免下載。舊的 mp4 版本改 content.js 的 intro 就能切回去 -->
+<div class="envelope" id="envelope">
+  <div class="env-glow"></div>
+
+  <div class="env-stage" id="envStage">
+
+    <div class="env-mail" id="envMail">
+
+      <!-- 會被抽出來的喜帖卡（平常整張藏在信封後面） -->
+      <div class="env-card" id="envCard">
+        <div class="card-edge">
+          <span class="card-script">Invitation</span>
+          <span class="card-orn"><i></i><b>&#10022;</b><i></i></span>
+          <span class="card-names" id="cardNames"></span>
+          <span class="card-date" id="cardDate"></span>
+          <span class="card-en">SAVE THE DATE</span>
+        </div>
+      </div>
+
+      <!-- 信封本體：背面四折 + 尖角封口 -->
+      <div class="env-body" id="envBody">
+        <div class="env-back"></div>
+        <i class="env-fold env-fold--l"></i>
+        <i class="env-fold env-fold--r"></i>
+        <i class="env-fold env-fold--b"></i>
+        <div class="env-mouth"></div>
+        <div class="env-flap" id="envFlap">
+          <i class="flap-face flap-face--out"></i>
+          <i class="flap-face flap-face--in"></i>
+        </div>
+      </div>
+
+      <!-- 封蠟（左右兩半，開啟時裂開掉落）。外圈同時是載入進度環 -->
+      <div class="seal-wrap" id="sealWrap">
+        <svg class="seal-ring" viewBox="0 0 120 120" aria-hidden="true">
+          <circle class="ring-track" cx="60" cy="60" r="54"/>
+          <circle class="ring-fill" id="ringFill" cx="60" cy="60" r="54"/>
+        </svg>
+        <div class="seal">
+          <span class="seal-half seal-half--l"><i class="seal-initials">K &amp; V</i></span>
+          <span class="seal-half seal-half--r"><i class="seal-initials">K &amp; V</i></span>
+        </div>
+      </div>
+    </div>
+
+    <div class="env-copy" id="envCopy">
+      <div class="env-names" id="envNames"></div>
+      <div class="env-date" id="envDate"></div>
+
+      <div class="env-hint" id="envHint">
+        <span class="env-hint-line"></span>
+        <span class="env-hint-text">輕觸開啟</span>
+        <span class="env-hint-line"></span>
+      </div>
+      <div class="env-loading" id="envLoading">邀請函準備中<span class="dots"><i>.</i><i>.</i><i>.</i></span></div>
+    </div>
+  </div>
+
+  <div class="env-bloom" id="envBloom"></div>
+  <!-- 只有 content.js 的 intro 設成 'video' 時，app.js 才會給它 src 與 poster -->
+  <video class="env-video" id="envVideo" playsinline webkit-playsinline muted preload="none"></video>
+
+  <!-- 影片版的待機提示：直接疊在影片第一幀（信封）上面。
+       影片版不顯示上面那組 CSS 信封，一進來看到的就是影片本身 -->
+  <div class="env-tap" id="envTap">
+    <span class="env-tap-load">邀請函準備中<span class="dots"><i>.</i><i>.</i><i>.</i></span></span>
+    <span class="env-tap-main">
+      <span class="env-tap-text">輕觸開啟</span>
+      <span class="env-tap-dot">TAP</span>
+    </span>
+  </div>
+  <button class="env-skip" id="envSkip" type="button">跳過</button>
+  <div class="env-flash" id="envFlash"></div>
+</div>
+
+
+<!-- ══════════════════ 喜帖本體 ══════════════════ -->
+<main class="deck" id="deck" aria-hidden="true">
+
+  <div class="grain"></div>
+
+  <!-- 音樂 -->
+  <button class="music-btn" id="musicBtn" type="button" aria-label="背景音樂開關">
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M9 18V5l10-2v13" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>
+      <circle cx="6.5" cy="18" r="2.6" fill="none" stroke="currentColor" stroke-width="1.4"/>
+      <circle cx="16.5" cy="16" r="2.6" fill="none" stroke="currentColor" stroke-width="1.4"/>
+    </svg>
+  </button>
+
+  <!-- 頁碼指示 -->
+  <nav class="dots-nav" id="dotsNav" aria-label="頁面導覽"></nav>
+
+  <!-- ─────── 1 封面 ─────── -->
+  <section class="page page--cover" data-page="cover">
+    <div class="rule rule--top"></div>
+    <header class="pg-head">
+      <span class="pg-head-side" data-a="fade">WEDDING</span>
+      <span class="pg-head-mid" data-a="fade">
+        <em>TO LOVE, TO CHERISH</em><em>TO HOLD FOREVER</em>
+      </span>
+      <span class="pg-head-side" data-a="fade">DAY</span>
+    </header>
+
+    <h1 class="couple" data-a="reveal">
+      <span class="couple-n">張楷翊</span>
+      <span class="couple-amp">&amp;</span>
+      <span class="couple-n">曹宜琳</span>
+    </h1>
+
+    <figure class="photo photo--hero" data-a="scale">
+      <img src="assets/photos/hero.jpg" alt="">
+      <figcaption class="photo-mark">
+        <span class="mark-en">THE WEDDING</span>
+        <span class="mark-script">Invitation</span>
+      </figcaption>
+    </figure>
+
+    <p class="en-sub" data-a="up">LEGALLY YOURS, AND ALWAYS YOURS.</p>
+    <p class="big-date" data-a="reveal">09<span>/</span>12</p>
+    <p class="zh-invite" data-a="up">誠摯邀請您來參加我們的婚禮</p>
+
+    <footer class="pg-foot" data-a="fade">SIMPLE, SINCERE, ENDLESS</footer>
+    <div class="rule rule--bottom"></div>
+  </section>
+
+  <!-- ─────── 2 雙方家長 ─────── -->
+  <section class="page page--family" data-page="family">
+    <div class="rule rule--top"></div>
+    <header class="pg-head">
+      <span class="pg-head-side" data-a="fade">WEDDING</span>
+      <span class="pg-head-mid" data-a="fade">
+        <em>TO LOVE, TO CHERISH</em><em>TO HOLD FOREVER</em>
+      </span>
+      <span class="pg-head-side" data-a="fade">DAY</span>
+    </header>
+
+    <div class="duo">
+      <div class="duo-col">
+        <figure class="photo photo--duo" data-a="scale"><img src="assets/photos/groom.jpg" alt=""></figure>
+        <h2 class="duo-name" data-a="up">張楷翊</h2>
+        <p class="duo-role" data-a="up">GROOM</p>
+        <div class="duo-fam" data-a="up">
+          <p class="fam-title">男方主婚人</p>
+          <p class="fam-main">張周秋菊</p>
+          <p class="fam-parents"><span>張山塗</span><span>張淑芬</span></p>
+        </div>
+      </div>
+      <div class="duo-div" data-a="fade"></div>
+      <div class="duo-col">
+        <figure class="photo photo--duo" data-a="scale"><img src="assets/photos/bride.jpg" alt=""></figure>
+        <h2 class="duo-name" data-a="up">曹宜琳</h2>
+        <p class="duo-role" data-a="up">BRIDE</p>
+        <div class="duo-fam" data-a="up">
+          <p class="fam-title">女方主婚人</p>
+          <p class="fam-main">曹蔡乖</p>
+          <p class="fam-parents"><span>曹國裕</span><span>江性慧</span></p>
+        </div>
+      </div>
+    </div>
+
+    <footer class="pg-foot" data-a="fade">SIMPLE, SINCERE, ENDLESS</footer>
+    <div class="rule rule--bottom"></div>
+  </section>
+
+  <!-- ─────── 3 文案 ─────── -->
+  <section class="page page--story" data-page="story">
+    <div class="rule rule--top"></div>
+
+    <p class="story-zh-top" data-a="up">小得盈滿 · 愛逢其時</p>
+    <p class="story-en-lead" data-a="reveal">Small Blessings</p>
+
+    <div class="story-mid">
+      <figure class="photo photo--story" data-a="scale"><img src="assets/photos/story.jpg" alt=""></figure>
+      <div class="story-vert">
+        <span data-a="up">SWEET WEDDING</span>
+        <span data-a="up">SWEET DAY</span>
+      </div>
+    </div>
+
+    <p class="story-en-2" data-a="reveal">Full Hearts</p>
+    <p class="story-en-3" data-a="reveal">Love in Perfect Timing</p>
+
+    <div class="story-body">
+      <p data-a="up">愛是穿越千里的奔赴</p>
+      <p data-a="up">是如莫比烏斯環般永恆的承諾</p>
+      <p data-a="up">而今，在各位的祝福與見證下</p>
+      <p data-a="up">我們將攜手開啓下一段愛的旅程</p>
+    </div>
+
+    <footer class="pg-foot" data-a="fade">SIMPLE, SINCERE, ENDLESS</footer>
+    <div class="rule rule--bottom"></div>
+  </section>
+
+  <!-- ─────── 4 倒數 ─────── -->
+  <section class="page page--count" data-page="countdown">
+    <div class="count-bg"><img src="assets/photos/countdown.jpg" alt=""></div>
+    <div class="count-veil"></div>
+
+    <p class="count-script" data-a="up"><em>Forever begins</em><em>with this moment</em></p>
+
+    <div class="count-grid" id="countGrid" data-a="up">
+      <div class="count-cell"><span class="count-num" data-unit="day">--</span><span class="count-lbl">DAY</span></div>
+      <div class="count-cell"><span class="count-num" data-unit="hour">--</span><span class="count-lbl">HOUR</span></div>
+      <div class="count-cell"><span class="count-num" data-unit="min">--</span><span class="count-lbl">MIN</span></div>
+      <div class="count-cell"><span class="count-num" data-unit="sec">--</span><span class="count-lbl">SEC</span></div>
+    </div>
+    <p class="count-done" id="countDone">今天，就是我們的日子</p>
+  </section>
+
+  <!-- ─────── 5 日曆 ─────── -->
+  <section class="page page--cal" data-page="calendar">
+    <div class="rule rule--top"></div>
+
+    <h2 class="brk-title" data-a="reveal"><i>【</i>婚禮時間<i>】</i></h2>
+    <p class="cal-date" data-a="up">2026年9月12日</p>
+    <p class="cal-week" data-a="up">星期六</p>
+
+    <div class="cal-card" data-a="scale">
+      <div class="cal-photo">
+        <img src="assets/photos/calendar.jpg" alt="">
+        <div class="cal-shade"></div>
+        <p class="cal-md">09<span>/</span>12</p>
+      </div>
+      <div class="cal-grid" id="calGrid"></div>
+    </div>
+
+    <p class="cal-quote" data-a="reveal">We said “I do” on a perfect day.</p>
+
+    <footer class="pg-foot" data-a="fade">SIMPLE, SINCERE, ENDLESS</footer>
+    <div class="rule rule--bottom"></div>
+  </section>
+
+  <!-- ─────── 6 流程與地點 ─────── -->
+  <section class="page page--venue" data-page="venue">
+    <div class="rule rule--top"></div>
+    <header class="pg-head">
+      <span class="pg-head-side" data-a="fade">WEDDING</span>
+      <span class="pg-head-mid" data-a="fade">
+        <em>TO LOVE, TO CHERISH</em><em>TO HOLD FOREVER</em>
+      </span>
+      <span class="pg-head-side" data-a="fade">DAY</span>
+    </header>
+
+    <h2 class="brk-title" data-a="reveal"><i>【</i>愛在此刻發生<i>】</i></h2>
+
+    <figure class="photo photo--wide" data-a="scale"><img src="assets/photos/venue.jpg" alt=""></figure>
+
+    <ul class="sched">
+      <li data-a="up"><span class="sched-ic">🥂</span><b>11時30分</b><i>—</i><span>迎賓酒會</span></li>
+      <li data-a="up"><span class="sched-ic">🍽️</span><b>12時</b><i>—</i><span>準時開席</span></li>
+    </ul>
+
+    <div class="venue-txt">
+      <p data-a="up">我們將在</p>
+      <p class="venue-name" data-a="reveal">台北萬豪酒店36樓寰宇廳</p>
+      <p data-a="up">等待各位的到來</p>
+    </div>
+
+    <div class="venue-actions" data-a="up">
+      <button class="pill" type="button" data-act="map">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s7-6.3 7-11a7 7 0 1 0-14 0c0 4.7 7 11 7 11Z" fill="none" stroke="currentColor" stroke-width="1.4"/><circle cx="12" cy="10" r="2.4" fill="none" stroke="currentColor" stroke-width="1.4"/></svg>
+        地圖導航
+      </button>
+      <button class="pill" type="button" data-act="copyAddr">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M5 15V6a2 2 0 0 1 2-2h9" fill="none" stroke="currentColor" stroke-width="1.4"/></svg>
+        複製地址
+      </button>
+    </div>
+
+    <footer class="pg-foot" data-a="fade">SIMPLE, SINCERE, ENDLESS</footer>
+    <div class="rule rule--bottom"></div>
+  </section>
+
+  <!-- ─────── 7 給賓客的話 ─────── -->
+  <section class="page page--notes" data-page="notes">
+    <div class="rule rule--top"></div>
+    <header class="pg-head">
+      <span class="pg-head-side" data-a="fade">WEDDING</span>
+      <span class="pg-head-mid" data-a="fade"><em>TO LOVE, TO CHERISH</em><em>TO HOLD FOREVER</em></span>
+      <span class="pg-head-side" data-a="fade">DAY</span>
+    </header>
+
+    <h2 class="brk-title" data-a="reveal"><i>【</i>愛 · 永不止息<i>】</i></h2>
+
+    <figure class="photo photo--notes" data-a="scale">
+      <img src="assets/photos/welcome.jpg" alt="">
+      <figcaption class="photo-mark">
+        <span class="mark-script">Welcome</span>
+        <span class="mark-en">K &amp; V</span>
+      </figcaption>
+    </figure>
+
+    <div class="notes-body" id="notesBody"></div>
+
+    <footer class="pg-foot" data-a="fade">SIMPLE, SINCERE, ENDLESS</footer>
+    <div class="rule rule--bottom"></div>
+  </section>
+
+  <!-- ─────── 8 結尾 ─────── -->
+  <section class="page page--end" data-page="closing">
+    <div class="end-orn" data-a="fade">
+      <svg viewBox="0 0 120 40" aria-hidden="true">
+        <path d="M4 20h36M80 20h36" stroke="currentColor" stroke-width=".8" fill="none"/>
+        <path d="M60 10c6 5 6 15 0 20-6-5-6-15 0-20Z" stroke="currentColor" stroke-width=".8" fill="none"/>
+        <circle cx="48" cy="20" r="1.6" fill="currentColor"/><circle cx="72" cy="20" r="1.6" fill="currentColor"/>
+      </svg>
+    </div>
+
+    <p class="end-script" data-a="reveal">See you there</p>
+    <h2 class="end-line1" data-a="reveal">我們在 9 <i>/</i> 12</h2>
+    <p class="end-line2" data-a="up">等 你</p>
+
+    <div class="end-actions">
+      <button class="btn" type="button" data-act="ics" data-a="up">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M3.5 10h17M8 3.5v3M16 3.5v3" stroke="currentColor" stroke-width="1.4" fill="none" stroke-linecap="round"/></svg>
+        <span>加入行事曆</span>
+      </button>
+      <button class="btn" type="button" data-act="map" data-a="up">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s7-6.3 7-11a7 7 0 1 0-14 0c0 4.7 7 11 7 11Z" fill="none" stroke="currentColor" stroke-width="1.4"/><circle cx="12" cy="10" r="2.4" fill="none" stroke="currentColor" stroke-width="1.4"/></svg>
+        <span>地圖導航</span>
+      </button>
+      <button class="btn" type="button" data-act="rsvp" data-a="up" hidden>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16v12H4z" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="m4 7 8 6 8-6" fill="none" stroke="currentColor" stroke-width="1.4"/></svg>
+        <span>出席回覆</span>
+      </button>
+      <button class="btn btn--ghost" type="button" data-act="share" data-a="up">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="18" cy="5.5" r="2.5" fill="none" stroke="currentColor" stroke-width="1.4"/><circle cx="6" cy="12" r="2.5" fill="none" stroke="currentColor" stroke-width="1.4"/><circle cx="18" cy="18.5" r="2.5" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="m8.2 10.8 7.6-4M8.2 13.2l7.6 4" stroke="currentColor" stroke-width="1.4" fill="none"/></svg>
+        <span>分享喜帖</span>
+      </button>
+      <button class="btn btn--ghost" type="button" data-act="restart" data-a="up">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.6-5.9M20 4v4h-4" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <span>重新觀看</span>
+      </button>
+    </div>
+
+    <p class="end-sig" data-a="fade">張楷翊 &amp; 曹宜琳</p>
+    <footer class="pg-foot" data-a="fade">SIMPLE, SINCERE, ENDLESS</footer>
+  </section>
+
+</main>
+
+<!-- 提示條 -->
+<div class="toast" id="toast"></div>
+
+<audio id="bgm" loop preload="auto"></audio>
+
+<script src="assets/js/content.js"></script>
+<script src="assets/js/app.js"></script>
+</body>
+</html>
