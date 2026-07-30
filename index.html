@@ -8,6 +8,11 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="theme-color" content="#F5F1E8">
 <meta name="format-detection" content="telephone=no">
+<!-- 不要被搜尋引擎收錄：連結是發給賓客的，不是給人搜到的。
+     只擋索引、不擋抓取（不寫 robots.txt 的 Disallow）——
+     擋掉抓取的話爬蟲根本讀不到這行 noindex，反而可能只憑外部連結就把網址列進搜尋結果 -->
+<meta name="robots" content="noindex, nofollow">
+
 <!-- 貼到 LINE／訊息軟體時顯示的預覽卡。
      og:image 一定要寫成完整網址，相對路徑各家爬蟲都抓不到（會變成沒有圖的純文字卡） -->
 <meta property="og:type" content="website">
