@@ -375,6 +375,11 @@
 
 </main>
 
+<!-- 電腦版才會出現的操作提示，位置在卡片下方（手機上 display:none）。
+     一定要放在 .deck 外面：桌機的 .deck 有 transform + overflow:hidden，
+     放進去會被裁掉。緊接在 .deck 後面是為了讓 CSS 用 .deck.is-live ~ 選到它 -->
+<p class="desk-hint" id="deskHint"></p>
+
 <!-- 提示條 -->
 <div class="toast" id="toast"></div>
 

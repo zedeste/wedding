@@ -36,6 +36,14 @@
                  = 頁腳本身的行高（約 15px）＋ 與內容之間的呼吸空間 */
   --foot-off:  clamp(1px,0.5vh,6px);
   --foot-band: calc(var(--foot-off) + 24px);
+  /* 頁首同理（跟頁腳是對稱的一組）：
+     --head-off  頁首離金線區下緣多遠 —— 每頁的頁首都固定停在這裡
+     --head-gap  頁首與內容之間的呼吸空間
+     --head-band 頁首自己的高度（兩行英文），字級是 clamp 會隨螢幕變，
+                 所以由 app.js 量測後寫進來，這裡的值只是還沒量到之前的預設 */
+  --head-off:  clamp(2px,0.8vh,8px);
+  --head-gap:  clamp(12px,2.6vh,24px);
+  --head-band: 32px;
 }
 
 *,*::before,*::after{ box-sizing:border-box; margin:0; padding:0; }
@@ -521,6 +529,11 @@ button{ font:inherit; color:inherit; background:none; border:0; cursor:pointer; 
 .page.has-foot .page-fit{
   bottom:calc(env(safe-area-inset-bottom) + var(--zone) + var(--foot-band));
 }
+/* 有頁首的頁面：同理，上緣往下收，把頂部那條讓給頁首 */
+.page.has-head .page-fit{
+  top:calc(env(safe-area-inset-top) + var(--zone) + var(--head-off)
+           + var(--head-band) + var(--head-gap));
+}
 /* 由 JS 量測後套上 scale()，保證整頁塞得進可用區 */
 .page-inner{
   width:100%;
@@ -542,9 +555,14 @@ button{ font:inherit; color:inherit; background:none; border:0; cursor:pointer; 
 /* 三欄等寬（1fr auto 1fr）中間那塊才會落在頁面正中央。
    用 flex + space-between 的話，左邊「WEDDING」比右邊「DAY」寬，
    中間的英文就會被推到偏右 —— 這是原本看起來沒置中的原因 */
+/* 跟頁腳一樣絕對定位在畫面頂端：留在 .page-inner 裡的話它會跟著內容
+   一起置中＋縮放，內容多的頁面（家長頁）頁首就被推得比封面低一截 */
 .pg-head{
+  position:absolute; z-index:3;
+  left:var(--pad-x); right:var(--pad-x);
+  top:calc(env(safe-area-inset-top) + var(--zone) + var(--head-off));
   display:grid; grid-template-columns:1fr auto 1fr; align-items:start;
-  gap:clamp(6px,2vw,10px); width:100%; margin-bottom:clamp(14px,3vh,28px);
+  gap:clamp(6px,2vw,10px);
 }
 .pg-head-side{
   font-family:var(--en); font-weight:500;
@@ -978,6 +996,9 @@ button{ font:inherit; color:inherit; background:none; border:0; cursor:pointer; 
 }
 .toast.show{ opacity:1; transform:translate(-50%,0); }
 
+/* 電腦版才出現的操作提示（樣式在最下面的 min-width:600px 區塊）*/
+.desk-hint{ display:none; }
+
 /* ─────────────────────────────────────────────
    進場文字動畫
    ───────────────────────────────────────────── */
@@ -1027,4 +1048,92 @@ button{ font:inherit; color:inherit; background:none; border:0; cursor:pointer; 
   .photo--hero{ width:min(52vw,210px); }
   .photo--notes{ width:min(46vw,180px); }
   .story-body p{ line-height:1.85; }
+}
+
+/* ─────────────────────────────────────────────
+   桌機／平板：把整份喜帖收進一張置中的直式卡片
+   ─────────────────────────────────────────────
+   這份喜帖是為手機做的（scale-to-fit 假設的是直式窄畫面）。
+   在寬螢幕把 .deck 拉滿只會變成照片巨大、字被縮到看不清楚，
+   所以寬螢幕改成：暗色背景 ＋ 一張置中的直式卡片，
+   卡片裡面的一切跟手機完全相同。
+
+   關鍵是卡片寬度固定在 430px（＝手機版的設計寬度）：
+   所有 clamp()／min() 的上限本來就是照這個寬度調的，
+   而視窗寬度一旦超過 600px，那些 vw 值全都已經頂到上限，
+   所以卡片裡呈現的字級、間距跟 430 寬的手機一模一樣。
+   → 不要改成用視窗高度去推卡片寬度：卡片一變窄，
+     字級卻還是照 vw（視窗寬）算，就會橫向爆版。 */
+@media (min-width:600px){
+  :root{
+    --frame-w: min(430px, calc(100vw - 56px));
+    /* 卡片上下各留這麼多，不貼著視窗邊，下面也才放得下操作提示。
+       視窗矮的時候（筆電視窗拉小、手機橫放）跟著縮，
+       不然光留白就吃掉一半高度，卡片裡的內容會被壓成一條 */
+    --frame-pad: min(56px, 7vh);
+    --frame-h: min(calc(var(--vh) * 100 - var(--frame-pad) * 2), calc(var(--frame-w) * 2.16));
+  }
+
+  html,body{
+    background:radial-gradient(125% 85% at 50% 0%, #241A16 0%, #150E0C 46%, #0A0706 100%);
+  }
+  /* 卡片後面的暖光，讓卡片像是被打光浮在暗處 */
+  body::before{
+    content:""; position:fixed; inset:0; z-index:0; pointer-events:none;
+    background:radial-gradient(58% 52% at 50% 50%, rgba(190,152,96,.17), transparent 72%);
+  }
+
+  /* 開場信封與喜帖本體共用同一組幾何，開場結束換手時卡片不會跳動 */
+  .envelope,
+  .deck{
+    inset:auto; top:50%; left:50%;
+    width:var(--frame-w); height:var(--frame-h);
+    transform:translate(-50%,-50%);
+    border-radius:20px;
+    box-shadow:
+      0 44px 96px -24px rgba(0,0,0,.7),
+      0 10px 28px rgba(0,0,0,.34),
+      0 0 0 1px rgba(176,141,87,.26);
+  }
+  .deck{ cursor:pointer; }
+
+  /* 信封開場：這幾個尺寸原本是拿 vw 當「螢幕寬」用的，
+     卡片外面的視窗寬度跟它們無關，所以直接改用卡片自己的尺度 */
+  .env-stage{ padding:0 24px; }
+  .env-glow{ width:460px; height:460px; }
+
+  /* 提示條原本貼視窗底部，桌機要收進卡片裡面 */
+  .toast{ bottom:calc(50% - var(--frame-h) / 2 + 48px); }
+
+  /* 卡片下方的操作提示。喜帖真的開始了才浮出來，
+     不然待機看著信封時就叫人「翻頁」很奇怪 */
+  .desk-hint{
+    display:block;
+    position:fixed; z-index:1; left:0; right:0;
+    bottom:calc(50% - var(--frame-h) / 2 - 36px);
+    text-align:center;
+    font-family:var(--zh); font-size:12px;
+    letter-spacing:.24em; text-indent:.24em;
+    color:rgba(226,199,149,.42);
+    pointer-events:none;
+    opacity:0; transition:opacity .9s var(--ease) .5s;
+  }
+  .deck.is-live ~ .desk-hint{ opacity:1; }
+}
+
+/* 矮視窗（筆電視窗拉小、手機橫放）：金線區與頁首間距讓一點高度出來給內容，
+   卡片下方的操作提示也放不下了就收掉 */
+@media (min-width:600px) and (max-height:600px){
+  :root{ --zone:30px; --head-gap:10px; --head-off:2px; }
+  .desk-hint{ display:none; }
+}
+
+/* 滑鼠才給 hover：觸控裝置上 hover 會「黏住」，看起來像沒放開 */
+@media (min-width:600px) and (hover:hover){
+  .pill:hover{ background:rgba(155,44,44,.10); }
+  .btn:hover{ box-shadow:0 12px 26px -10px rgba(116,28,28,.85), inset 0 0 0 1px rgba(226,199,149,.4); }
+  .btn--ghost:hover{ background:rgba(155,44,44,.07); }
+  .music-btn:hover{ background:rgba(255,255,255,.72); }
+  .dots-nav b{ cursor:pointer; }
+  .dots-nav b:hover{ background:rgba(155,44,44,.55); }
 }

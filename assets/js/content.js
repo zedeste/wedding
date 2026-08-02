@@ -107,6 +107,8 @@ window.CONTENT = {
   footer: 'SIMPLE, SINCERE, ENDLESS',
   headerLeft: 'WEDDING',
   headerRight: 'DAY',
+  /* 只有電腦上才會出現，在卡片下方（手機看不到這行）*/
+  deskHint: '點擊畫面翻頁　·　方向鍵或滾輪亦可',
 
   /* ---------- 背景音樂 ---------- */
   /* 把 mp3 放到 assets/audio/bgm.mp3 就會自動啟用，沒放則音樂鈕自動隱藏 */

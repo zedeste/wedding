@@ -42,6 +42,7 @@
       });
     });
     $$('.pg-foot').forEach(function (el) { el.textContent = C.footer; });
+    txt($('#deskHint'), C.deskHint);
 
     // 封面
     var ns = $$('.couple-n');
@@ -213,11 +214,13 @@
 
   function wrapPages() {
     /* 這些是絕對定位的圖層，要留在 .page 底下不能被包進去。
-       頁腳（pg-foot）也留在外面：包進去的話它會跟著內容一起置中＋縮放，
-       每一頁離畫面底部的距離就都不一樣（使用者實機看到的就是這個） */
-    var KEEP = /(^|\s)(rule|count-bg|count-veil|pg-foot)(\s|--|$)/;
+       頁首（pg-head）與頁腳（pg-foot）也留在外面：包進去的話它們會跟著內容
+       一起置中＋縮放，每一頁離畫面上／下緣的距離就都不一樣
+       （使用者實機看到的就是這個） */
+    var KEEP = /(^|\s)(rule|count-bg|count-veil|pg-head|pg-foot)(\s|--|$)/;
     pages.forEach(function (p) {
-      // 有頁腳的頁面要把底部那條帶狀區域讓出來，內容才不會壓到頁腳
+      // 有頁首／頁腳的頁面要把上下那條帶狀區域讓出來，內容才不會壓上去
+      if (p.querySelector('.pg-head')) p.classList.add('has-head');
       if (p.querySelector('.pg-foot')) p.classList.add('has-foot');
       var fit = document.createElement('div');
       fit.className = 'page-fit';
@@ -230,6 +233,16 @@
       });
       p.appendChild(fit);
     });
+  }
+
+  /* 頁首是兩行英文，字級用 clamp 會隨螢幕變 —— 量到實際高度再寫進 --head-band，
+     .page-fit 才知道上面要讓出多少（跟 --foot-band 是對稱的一組）。
+     一定要在 fitPage 之前跑，不然量到的可用高度是舊的 */
+  function measureHead(p) {
+    var head = p.querySelector('.pg-head');
+    if (!head) return;
+    var h = head.getBoundingClientRect().height;
+    if (h > 0) p.style.setProperty('--head-band', h + 'px');
   }
 
   function fitPage(p) {
@@ -247,7 +260,7 @@
     inner.style.transform = k < 1 ? 'scale(' + k + ')' : 'none';
   }
 
-  function fitAll() { pages.forEach(fitPage); }
+  function fitAll() { pages.forEach(measureHead); pages.forEach(fitPage); }
 
   pages.forEach(function (_, i) {
     var b = document.createElement('b');
@@ -278,6 +291,9 @@
   }
 
   function goTo(next) {
+    /* 開場還沒結束就不接受翻頁：滾輪與方向鍵在信封畫面上照樣會發，
+       翻過去之後 finish() 的 activate(0) 會再開一頁，畫面上就同時有兩頁疊著 */
+    if (!deck.classList.contains('is-live')) return;
     if (busy || next === cur || next < 0 || next >= pages.length) return;
     busy = true;
     var dir = next > cur ? 1 : -1;
@@ -301,6 +317,14 @@
       [{ transform: 'none' }, { transform: 'translateY(-10px)' }, { transform: 'none' }],
       { duration: 420, easing: 'cubic-bezier(.22,.68,.24,1)' }
     );
+  }
+
+  /* 點畫面左側 28% ＝ 上一頁。座標要拿 deck 自己的，不能用 window.innerWidth：
+     桌機版的 deck 是置中的一張卡片，用視窗寬度算的話整張卡片都落在右側，
+     使用者永遠點不回上一頁 */
+  function isLeftZone(clientX) {
+    var r = deck.getBoundingClientRect();
+    return (clientX - r.left) < r.width * 0.28;
   }
 
   /* 手勢：輕觸翻頁 + 左右滑動翻頁 */
@@ -341,22 +365,35 @@
     }
     // 輕觸
     if (!moved && dt < 420) {
-      if (t.clientX < window.innerWidth * 0.28) goTo(cur - 1);
+      if (isLeftZone(t.clientX)) goTo(cur - 1);
       else cur < pages.length - 1 ? goTo(cur + 1) : bounce();
     }
   }, { passive: true });
 
-  /* 桌機測試用 */
+  /* 桌機用滑鼠 */
   deck.addEventListener('click', function (e) {
     if (isInteractive(e.target)) return;
     if ('ontouchstart' in window) return;
-    if (e.clientX < window.innerWidth * 0.28) goTo(cur - 1);
+    if (isLeftZone(e.clientX)) goTo(cur - 1);
     else cur < pages.length - 1 ? goTo(cur + 1) : bounce();
   });
   window.addEventListener('keydown', function (e) {
     if (e.key === 'ArrowRight' || e.key === 'ArrowDown' || e.key === ' ') goTo(cur + 1);
     if (e.key === 'ArrowLeft'  || e.key === 'ArrowUp') goTo(cur - 1);
   });
+
+  /* 滾輪翻頁：桌機使用者第一個反應就是滾動，但頁面本身不捲動，
+     沒接的話會以為卡住。手機的觸控不會發 wheel，所以不用擋。
+     滾一次鎖 900ms，觸控板的慣性才不會一路翻到最後一頁 */
+  var wheelAt = 0;
+  window.addEventListener('wheel', function (e) {
+    if (Math.abs(e.deltaY) < 8) return;
+    var now = Date.now();
+    if (now - wheelAt < 900) return;
+    wheelAt = now;
+    if (e.deltaY > 0) { cur < pages.length - 1 ? goTo(cur + 1) : bounce(); }
+    else goTo(cur - 1);
+  }, { passive: true });
 
   /* 這裡只列真正的控制元件。任何佔滿畫面中央的東西都不要列進來，
      否則點在它上面會完全沒反應，使用者會卡在那一頁翻不過去 */
