@@ -408,8 +408,8 @@
   if (C.music) {
     bgm.src = C.music;
     bgm.volume = 0;
-    bgm.addEventListener('canplay', function () { musicOK = true; }, { once: true });
-    bgm.addEventListener('error', function () { musicBtn.hidden = true; });
+    musicOK = true;
+    bgm.addEventListener('error', function () { musicOK = false; musicBtn.hidden = true; });
   } else {
     musicBtn.hidden = true;
   }
@@ -421,6 +421,16 @@
       bgm.volume = from + (to - from) * k;
       if (k < 1) requestAnimationFrame(step);
     })();
+  }
+
+  /* iOS/Chrome 只允許在使用者手勢裡開始播放。
+     所以點信封的當下就先用 0 音量偷偷播起來解鎖，
+     真正「聽得到」的時機留到開場動畫結束（finish()）再淡入。 */
+  function unlockMusic() {
+    if (!musicOK) return;
+    bgm.volume = 0;
+    var p = bgm.play();
+    if (p && p.catch) p.catch(function () {});
   }
 
   function playMusic() {
@@ -619,13 +629,14 @@
 
   $('#envSkip').addEventListener('click', function (e) {
     e.stopPropagation();
+    unlockMusic();   /* 跳過時沒經過 open()，在這個手勢裡補解鎖 */
     finish();
   });
 
   function open() {
     opened = true;
     envelope.classList.add('is-opening');
-    playMusic();
+    unlockMusic();
 
     if (!useVideo) { setTimeout(finish, OPEN_MS); return; }
 
@@ -650,6 +661,7 @@
       deck.setAttribute('aria-hidden', 'false');
       activate(0);
       try { video.pause(); } catch (err) {}
+      playMusic();          /* 開場結束、切進第一頁才真正響起 */
     }, 240);
     setTimeout(function () { envelope.classList.add('is-gone'); }, 1000);
   }

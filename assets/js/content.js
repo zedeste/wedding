@@ -16,7 +16,7 @@ window.CONTENT = {
      'video' ＝ 改播 assets/video/envelope-open.mp4。
                待機畫面就是影片第一幀（真實信封），輕觸直接開始播，播完閃白光進喜帖，
                中間不會出現 CSS 畫的那個信封 */
-  intro: 'css',
+  intro: 'video',
 
   /* ---------- 婚期（格式：年, 月, 日, 時, 分）---------- */
   /* 注意：月份就寫 9 代表九月，不用減一 */
