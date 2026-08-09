@@ -35,9 +35,8 @@ window.CONTENT = {
     enSub: 'LEGALLY YOURS, AND ALWAYS YOURS.',
     invite: '誠摯邀請您來參加我們的婚禮',
     /* 婚紗照上的 "THE WEDDING / Invitation" 浮水印。
-       目前的佔位圖已經內建這行字，所以先關掉避免重複；
-       換成乾淨的原始婚紗照之後，改成 true 就會由網頁自己畫上去（更清晰） */
-    showMark: false
+       2026-08-09 已換成乾淨的原始婚紗照（不含燒錄字），改由網頁自己畫上去 */
+    showMark: true
   },
 
   /* ---------- 文案頁 ---------- */
